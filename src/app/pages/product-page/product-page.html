@@ -1,0 +1,139 @@
+<main class="page">
+  <a routerLink="/" class="back">← Voltar ao radar</a>
+
+  @if (loading()) {
+    <div class="state" role="status" aria-live="polite">
+      <span class="spinner" aria-hidden="true"></span>
+      <p>Carregando ciclos de {{ name() }}…</p>
+    </div>
+  } @else if (notFound()) {
+    <div class="state state--empty">
+      <p>Tecnologia “{{ slug() }}” não encontrada no endoflife.date.</p>
+      <a routerLink="/" class="primary">Voltar ao radar</a>
+    </div>
+  } @else if (error()) {
+    <div class="state state--error" role="alert">
+      <p>{{ error() }}</p>
+      <button type="button" class="primary" (click)="load()">Tentar novamente</button>
+    </div>
+  } @else {
+    <section class="hero" [attr.data-status]="latest()?.status ?? 'unknown'">
+      <div>
+        <p class="eyebrow">{{ category() }}</p>
+        <h1>{{ name() }}</h1>
+        @if (latest(); as c) {
+          <p class="lead">
+            Ciclo mais recente <strong>{{ c.label }}</strong>
+            @if (c.codename) {
+              ({{ c.codename }})
+            }
+            · última versão <span class="mono">{{ c.latest || '—' }}</span>
+          </p>
+          <span class="status status--{{ c.status }}">{{ statusLabels[c.status] }}</span>
+        }
+      </div>
+      <div class="hero__actions">
+        <button
+          type="button"
+          class="ghost"
+          [attr.aria-pressed]="stack.has(slug())"
+          (click)="toggleStack()"
+        >
+          {{ stack.has(slug()) ? '★ Na stack monitorada' : '☆ Monitorar na stack' }}
+        </button>
+        <a class="ghost" [routerLink]="['/comparar']" [queryParams]="{ produtos: slug() }">Comparar ⇄</a>
+        <a
+          class="ghost"
+          [href]="'https://endoflife.date/' + slug()"
+          target="_blank"
+          rel="noopener"
+          >Fonte ↗</a
+        >
+      </div>
+    </section>
+
+    <section class="stats" aria-label="Resumo dos ciclos">
+      <div><span>Ciclos catalogados</span><strong>{{ cycles().length }}</strong></div>
+      <div><span>Com suporte</span><strong>{{ supportedCount() }}</strong></div>
+      <div><span>Em fim de vida</span><strong>{{ cycles().length - supportedCount() }}</strong></div>
+      <div>
+        <span>EOL do ciclo atual</span>
+        <strong>{{ latest() ? formatEol(latest()!) : '—' }}</strong>
+        @if (latest()?.daysToEol !== null && latest()?.daysToEol !== undefined) {
+          <small>{{ describeDays(latest()!.daysToEol) }}</small>
+        }
+      </div>
+    </section>
+
+    <section class="panel">
+      <app-cycle-timeline [cycles]="cycles()" [title]="'Linha do tempo dos ciclos de ' + name()" />
+    </section>
+
+    <section class="panel">
+      <div class="panel__head">
+        <h2>Ciclos de versões</h2>
+        <label class="toggle">
+          <input
+            type="checkbox"
+            [checked]="onlySupported()"
+            (change)="onlySupported.set(!onlySupported())"
+          />
+          Mostrar apenas ciclos com suporte
+        </label>
+      </div>
+      @if (visibleCycles().length === 0) {
+        <div class="state state--empty"><p>Nenhum ciclo com suporte no momento.</p></div>
+      } @else {
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Ciclo</th>
+                <th scope="col">Lançamento</th>
+                <th scope="col">Fim do suporte ativo</th>
+                <th scope="col">Fim de vida</th>
+                <th scope="col">Última versão</th>
+                <th scope="col">LTS</th>
+                <th scope="col">Status</th>
+                <th scope="col">Ciclo decorrido</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (c of visibleCycles(); track c.cycle) {
+                <tr>
+                  <th scope="row">
+                    {{ c.label }}
+                    @if (c.codename) {
+                      <small class="muted">{{ c.codename }}</small>
+                    }
+                  </th>
+                  <td>{{ formatDate(c.releaseDate) }}</td>
+                  <td>{{ formatDate(c.support) }}</td>
+                  <td>
+                    {{ formatEol(c) }}
+                    @if (c.daysToEol !== null) {
+                      <small class="muted">{{ describeDays(c.daysToEol) }}</small>
+                    }
+                  </td>
+                  <td class="mono">{{ c.latest || '—' }}</td>
+                  <td>{{ isLts(c) ? 'Sim' : 'Não' }}</td>
+                  <td><span class="status status--{{ c.status }}">{{ statusLabels[c.status] }}</span></td>
+                  <td>
+                    @if (lifecycleProgress(c); as pct) {
+                      <span class="progress" [attr.aria-label]="pct + '% do ciclo decorrido'">
+                        <span class="progress__bar" [style.width.%]="pct"></span>
+                      </span>
+                      <small class="muted">{{ pct }}%</small>
+                    } @else {
+                      {{ lifecycleProgress(c) === 0 ? '0%' : '—' }}
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  }
+</main>

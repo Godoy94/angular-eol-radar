@@ -1,0 +1,187 @@
+<main class="page">
+  <section class="hero">
+    <div>
+      <p class="eyebrow">Monitor de fim de vida · endoflife.date</p>
+      <h1>Radar de ciclo de vida de tecnologias</h1>
+      <p class="lead">
+        Acompanhe quais versões de Node.js, Angular, React, Python, PostgreSQL, Docker e centenas de
+        outras tecnologias ainda têm suporte, estão só em manutenção ou já chegaram ao fim de vida.
+      </p>
+    </div>
+    <label class="search">
+      <span class="sr-only">Buscar tecnologia</span>
+      <input
+        type="search"
+        [formControl]="search"
+        placeholder="Buscar entre {{ products().length || '…' }} tecnologias (ex.: kubernetes)"
+        autocomplete="off"
+      />
+    </label>
+  </section>
+
+  @if (term()) {
+    <section class="panel" aria-live="polite">
+      <h2>Resultados para “{{ term() }}”</h2>
+      @if (productsLoading()) {
+        <p class="muted">Carregando catálogo…</p>
+      } @else if (productsError()) {
+        <div class="state state--error" role="alert">
+          <p>{{ productsError() }}</p>
+          <button type="button" class="primary" (click)="loadProducts()">Tentar novamente</button>
+        </div>
+      } @else if (searchResults().length === 0) {
+        <div class="state state--empty"><p>Nenhuma tecnologia encontrada para “{{ term() }}”.</p></div>
+      } @else {
+        <ul class="chips">
+          @for (slug of searchResults(); track slug) {
+            <li>
+              <a class="chip" [routerLink]="['/produto', slug]">{{ productName(slug) }}</a>
+              <button
+                type="button"
+                class="chip-star"
+                [class.chip-star--on]="stack.has(slug)"
+                [attr.aria-pressed]="stack.has(slug)"
+                [attr.aria-label]="(stack.has(slug) ? 'Remover ' : 'Adicionar ') + productName(slug) + ' da stack monitorada'"
+                (click)="toggleStack(slug)"
+              >
+                {{ stack.has(slug) ? '★' : '☆' }}
+              </button>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+  }
+
+  <section id="stack" class="panel stack" aria-labelledby="stack-title">
+    <div class="panel__head">
+      <h2 id="stack-title">★ Minha stack monitorada</h2>
+      @if (stackAlerts() > 0) {
+        <span class="alert-pill">{{ stackAlerts() }} alerta{{ stackAlerts() === 1 ? '' : 's' }}</span>
+      }
+    </div>
+    @if (stack.stack().length === 0) {
+      <div class="state state--empty">
+        <p>Sua stack está vazia. Use a ☆ nos cartões ou na busca para monitorar tecnologias.</p>
+      </div>
+    } @else if (stackLoading()) {
+      <p class="muted" role="status">Carregando stack…</p>
+    } @else {
+      <ul class="stack-list">
+        @for (p of stackSummaries(); track p.slug) {
+          <li class="stack-item" [attr.data-status]="p.latestCycle?.status ?? 'unknown'">
+            <div>
+              <a [routerLink]="['/produto', p.slug]" class="stack-item__name">{{ p.name }}</a>
+              @if (p.error) {
+                <p class="muted">Falha ao carregar</p>
+              } @else if (p.latestCycle; as c) {
+                <p class="muted">
+                  Ciclo {{ c.label }} · última versão {{ c.latest || '—' }} · EOL {{ formatEol(c) }}
+                  @if (c.daysToEol !== null) {
+                    ({{ describeDays(c.daysToEol) }})
+                  }
+                </p>
+              }
+            </div>
+            <div class="stack-item__right">
+              @if (p.latestCycle; as c) {
+                <span class="status status--{{ c.status }}">{{ statusLabels[c.status] }}</span>
+              }
+              <button
+                type="button"
+                class="icon-btn"
+                [attr.aria-label]="'Remover ' + p.name + ' da stack'"
+                (click)="removeFromStack(p.slug)"
+              >
+                ✕
+              </button>
+            </div>
+          </li>
+        }
+      </ul>
+    }
+  </section>
+
+  <section class="panel" aria-labelledby="featured-title">
+    <div class="panel__head">
+      <h2 id="featured-title">Tecnologias em destaque</h2>
+      <div class="filters" role="group" aria-label="Filtrar por status do ciclo mais recente">
+        <button type="button" [class.is-active]="statusFilter() === 'all'" (click)="statusFilter.set('all')">
+          Todas ({{ counts().total }})
+        </button>
+        <button
+          type="button"
+          [class.is-active]="statusFilter() === 'active'"
+          (click)="statusFilter.set('active')"
+        >
+          Suporte ativo ({{ counts().active }})
+        </button>
+        <button
+          type="button"
+          [class.is-active]="statusFilter() === 'maintenance'"
+          (click)="statusFilter.set('maintenance')"
+        >
+          Só manutenção ({{ counts().maintenance }})
+        </button>
+        <button type="button" [class.is-active]="statusFilter() === 'eol'" (click)="statusFilter.set('eol')">
+          Fim de vida ({{ counts().eol }})
+        </button>
+      </div>
+    </div>
+
+    @if (featuredLoading()) {
+      <div class="state" role="status" aria-live="polite">
+        <span class="spinner" aria-hidden="true"></span>
+        <p>Carregando ciclos de vida…</p>
+      </div>
+    } @else if (featuredError()) {
+      <div class="state state--error" role="alert">
+        <p>{{ featuredError() }}</p>
+        <button type="button" class="primary" (click)="retryAll()">Tentar novamente</button>
+      </div>
+    } @else if (visibleFeatured().length === 0) {
+      <div class="state state--empty"><p>Nenhuma tecnologia com esse status.</p></div>
+    } @else {
+      <ul class="grid">
+        @for (p of visibleFeatured(); track p.slug) {
+          <li class="card" [attr.data-status]="p.latestCycle?.status ?? 'unknown'">
+            <div class="card__top">
+              <span class="card__cat">{{ productCategory(p.slug) }}</span>
+              <button
+                type="button"
+                class="chip-star"
+                [class.chip-star--on]="stack.has(p.slug)"
+                [attr.aria-pressed]="stack.has(p.slug)"
+                [attr.aria-label]="(stack.has(p.slug) ? 'Remover ' : 'Adicionar ') + p.name + ' da stack monitorada'"
+                (click)="toggleStack(p.slug)"
+              >
+                {{ stack.has(p.slug) ? '★' : '☆' }}
+              </button>
+            </div>
+            <h3><a [routerLink]="['/produto', p.slug]">{{ p.name }}</a></h3>
+            @if (p.error) {
+              <p class="muted">Não foi possível carregar este produto.</p>
+            } @else if (p.latestCycle; as c) {
+              <p class="card__cycle">
+                Ciclo mais recente <strong>{{ c.label }}</strong>
+                @if (c.latest) {
+                  · v{{ c.latest }}
+                }
+              </p>
+              <span class="status status--{{ c.status }}">{{ statusLabels[c.status] }}</span>
+              <dl class="card__meta">
+                <div><dt>Fim de vida</dt><dd>{{ formatEol(c) }}</dd></div>
+                <div><dt>Ciclos com suporte</dt><dd>{{ p.supportedCycles }}/{{ p.totalCycles }}</dd></div>
+              </dl>
+              @if (c.daysToEol !== null) {
+                <p class="card__days" [class.card__days--soon]="c.daysToEol >= 0 && c.daysToEol <= 180">
+                  {{ c.daysToEol < 0 ? 'Encerrado' : 'EOL' }} {{ describeDays(c.daysToEol) }}
+                </p>
+              }
+            }
+          </li>
+        }
+      </ul>
+    }
+  </section>
+</main>

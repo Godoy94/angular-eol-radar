@@ -1,0 +1,101 @@
+<main class="page">
+  <section class="hero">
+    <p class="eyebrow">Comparação lado a lado</p>
+    <h1>Comparar ciclos de vida</h1>
+    <p class="lead">
+      Escolha até {{ maxCompare }} tecnologias e compare o ciclo mais recente, a política de suporte e a
+      linha do tempo. Sua seleção fica salva neste navegador.
+    </p>
+  </section>
+
+  <section class="panel">
+    <div class="selected" aria-label="Tecnologias selecionadas">
+      @for (slug of selected(); track slug) {
+        <span class="pill">
+          {{ productName(slug) }}
+          <button type="button" [attr.aria-label]="'Remover ' + productName(slug) + ' da comparação'" (click)="remove(slug)">
+            ✕
+          </button>
+        </span>
+      }
+      @if (selected().length === 0) {
+        <span class="muted">Nenhuma tecnologia selecionada.</span>
+      }
+    </div>
+    <div class="adder">
+      <label class="field">
+        <span>Adicionar tecnologia</span>
+        <input
+          type="search"
+          [formControl]="addControl"
+          placeholder="Digite para buscar (ex.: python)"
+          autocomplete="off"
+        />
+      </label>
+      <div class="quick">
+        @for (p of featured; track p.slug) {
+          @if (!selected().includes(p.slug)) {
+            <button type="button" class="quick__btn" (click)="add(p.slug)">+ {{ p.name }}</button>
+          }
+        }
+      </div>
+    </div>
+    @if (suggestions().length) {
+      <ul class="suggestions">
+        @for (slug of suggestions(); track slug) {
+          <li><button type="button" (click)="add(slug)">+ {{ productName(slug) }}</button></li>
+        }
+      </ul>
+    }
+    @if (notice()) {
+      <p class="notice" role="status">{{ notice() }}</p>
+    }
+  </section>
+
+  @if (loading()) {
+    <div class="state" role="status" aria-live="polite">
+      <span class="spinner" aria-hidden="true"></span>
+      <p>Carregando comparação…</p>
+    </div>
+  } @else if (error()) {
+    <div class="state state--error" role="alert">
+      <p>{{ error() }}</p>
+      <button type="button" class="primary" (click)="load()">Tentar novamente</button>
+    </div>
+  } @else if (selected().length === 0) {
+    <div class="state state--empty"><p>Adicione tecnologias para comparar seus ciclos de vida.</p></div>
+  } @else {
+    <section class="cards">
+      @for (p of summaries(); track p.slug) {
+        <article class="cmp" [attr.data-status]="p.latestCycle?.status ?? 'unknown'">
+          <h2><a [routerLink]="['/produto', p.slug]">{{ p.name }}</a></h2>
+          @if (p.error) {
+            <p class="muted">Não foi possível carregar.</p>
+          } @else if (p.latestCycle; as c) {
+            <span class="status status--{{ c.status }}">{{ statusLabels[c.status] }}</span>
+            <dl>
+              <div><dt>Ciclo atual</dt><dd>{{ c.label }}</dd></div>
+              <div><dt>Última versão</dt><dd class="mono">{{ c.latest || '—' }}</dd></div>
+              <div><dt>Lançamento</dt><dd>{{ formatDate(c.releaseDate) }}</dd></div>
+              <div><dt>Fim de vida</dt><dd>{{ formatEol(c) }}</dd></div>
+              <div>
+                <dt>Prazo</dt>
+                <dd>{{ c.daysToEol !== null ? describeDays(c.daysToEol) : '—' }}</dd>
+              </div>
+              <div><dt>Ciclos com suporte</dt><dd>{{ p.supportedCycles }}/{{ p.totalCycles }}</dd></div>
+            </dl>
+          }
+        </article>
+      }
+    </section>
+
+    <section class="panel">
+      <h2>Linhas do tempo</h2>
+      <div class="timelines">
+        @for (p of loaded(); track p.slug) {
+          <app-cycle-timeline [cycles]="p.cycles" [title]="p.name" [maxRows]="8" />
+        }
+      </div>
+    </section>
+  }
+</main>

@@ -1,0 +1,159 @@
+@use '../../styles/shared';
+
+.hero {
+  padding: 22px 26px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: linear-gradient(120deg, rgba(139, 92, 246, 0.12), rgba(34, 211, 238, 0.08)), var(--surface);
+  margin-bottom: 18px;
+}
+
+.hero h1 {
+  margin: 0 0 6px;
+  font-size: clamp(1.6rem, 3vw, 2.2rem);
+}
+
+.lead {
+  margin: 0;
+  color: var(--muted);
+}
+
+.selected {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-radius: 999px;
+  padding: 4px 6px 4px 12px;
+  font-weight: 700;
+}
+
+.pill button {
+  border: 0;
+  background: transparent;
+  color: inherit;
+}
+
+.adder {
+  display: grid;
+  gap: 10px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+  max-width: 420px;
+}
+
+.field input {
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.quick__btn,
+.suggestions button {
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 0.82rem;
+}
+
+.suggestions {
+  list-style: none;
+  padding: 0;
+  margin: 10px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.notice {
+  color: var(--warn);
+  margin: 10px 0 0;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.cmp {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--muted);
+  border-radius: 14px;
+  padding: 16px;
+}
+
+.cmp[data-status='active'] {
+  border-top-color: var(--ok);
+}
+.cmp[data-status='maintenance'] {
+  border-top-color: var(--warn);
+}
+.cmp[data-status='eol'] {
+  border-top-color: var(--danger);
+}
+
+.cmp h2 {
+  margin: 0 0 8px;
+  font-size: 1.2rem;
+}
+
+.cmp h2 a {
+  color: var(--text);
+  text-decoration: none;
+}
+
+.cmp dl {
+  margin: 12px 0 0;
+  display: grid;
+  gap: 6px;
+}
+
+.cmp dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  border-bottom: 1px dashed var(--border);
+  padding-bottom: 4px;
+}
+
+.cmp dt {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.cmp dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+.timelines {
+  display: grid;
+  gap: 22px;
+}
